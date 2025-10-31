@@ -7,6 +7,13 @@ import { CompanyCrawlerResult } from './types/article.js';
 const app: Express = express();
 const PORT = process.env['PORT'] ?? 3000;
 
+const jsonReplacer = (_key: string, value: unknown) => {
+  if (value === null) {
+    return 0;
+  }
+  return value;
+};
+
 app.use(express.json({ limit: '50mb' }));
 
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -43,7 +50,7 @@ app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
       crawledAt: new Date()
     };
     res.set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
+    res.send(JSON.stringify(responseData, jsonReplacer, 2));
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error('Top low up crawling failed', {
@@ -57,7 +64,7 @@ app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
       message: errorMessage
     };
     res.status(500).set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
+    res.send(JSON.stringify(responseData, jsonReplacer, 2));
   }
 });
 
@@ -85,7 +92,7 @@ app.get('/api/company/:code', async (req: Request, res: Response) => {
         crawledAt: result.crawledAt
       };
       res.set('Content-Type', 'application/json; charset=utf-8');
-      res.send(JSON.stringify(responseData, null, 2));
+      res.send(JSON.stringify(responseData, jsonReplacer, 2));
     } else {
       const responseData = {
         success: false,
@@ -94,7 +101,7 @@ app.get('/api/company/:code', async (req: Request, res: Response) => {
         crawledAt: result.crawledAt
       };
       res.status(404).set('Content-Type', 'application/json; charset=utf-8');
-      res.send(JSON.stringify(responseData, null, 2));
+      res.send(JSON.stringify(responseData, jsonReplacer, 2));
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -109,7 +116,7 @@ app.get('/api/company/:code', async (req: Request, res: Response) => {
       message: errorMessage
     };
     res.status(500).set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
+    res.send(JSON.stringify(responseData, jsonReplacer, 2));
   }
 });
 
@@ -151,7 +158,7 @@ app.post('/api/companies', async (req: Request, res: Response) => {
       crawledAt: new Date()
     };
     res.set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
+    res.send(JSON.stringify(responseData, jsonReplacer, 2));
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error('Batch company crawling failed', {
@@ -165,7 +172,7 @@ app.post('/api/companies', async (req: Request, res: Response) => {
       message: errorMessage
     };
     res.status(500).set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
+    res.send(JSON.stringify(responseData, jsonReplacer, 2));
   }
 });
 
