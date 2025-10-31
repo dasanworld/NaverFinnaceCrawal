@@ -77,6 +77,43 @@ export interface CompanyScrapingSelectors {
   totalAssets: string;
 }
 
+export type PriceChangeDirection = 'upper_limit' | 'lower_limit' | 'up' | 'down' | 'flat';
+
+export interface StockData {
+  rank: number;
+  rateOfChangeFromLow: string;
+  name: string;
+  code: string;
+  currentPrice: number;
+  priceChange: {
+    direction: PriceChangeDirection;
+    value: number;
+  };
+  dailyRateOfChange: string;
+  openingPrice: number;
+  highPrice: number;
+  lowPrice: number;
+  volume: number;
+  per: number | null;
+  roe: number | null;
+}
+
+export interface TopLowUpCrawlerConfig {
+  baseUrl: string;
+  sosok: '0' | '1';
+  timeout: number;
+  maxRetries: number;
+  retryDelay: number;
+}
+
+export interface TopLowUpCrawlerResult {
+  stocks: StockData[];
+  totalCount: number;
+  crawledAt: Date;
+  success: boolean;
+  errors?: string[];
+}
+
 export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
 
 export interface LogMessage {

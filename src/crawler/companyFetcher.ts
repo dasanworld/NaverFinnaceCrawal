@@ -1,4 +1,6 @@
-import axios, { AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosError } from 'axios';
+import pkg from 'iconv-lite';
+const { decode } = pkg;
 import { CompanyCrawlerConfig } from '../types/article.js';
 import { logger } from '../utils/logger.js';
 
@@ -17,10 +19,9 @@ export class CompanyFetcher {
       try {
         logger.debug('Fetching company page', { url, stockCode, attempt });
 
-        const response: AxiosResponse<string> = await axios.get(url, {
+        const response = await axios.get(url, {
           timeout: this.config.timeout,
-          responseType: 'text',
-          responseEncoding: 'utf8',
+          responseType: 'arraybuffer',
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
@@ -32,15 +33,17 @@ export class CompanyFetcher {
           validateStatus: (status) => status >= 200 && status < 300
         });
 
+        const decodedData = decode(Buffer.from(response.data), 'euc-kr');
+
         logger.info('Company page fetched successfully', {
           url,
           stockCode,
           statusCode: response.status,
-          contentLength: response.data.length,
+          contentLength: decodedData.length,
           attempt
         });
 
-        return response.data;
+        return decodedData;
 
       } catch (error) {
         lastError = this.handleFetchError(error, url, stockCode, attempt);

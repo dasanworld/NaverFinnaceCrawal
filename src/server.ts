@@ -1,5 +1,6 @@
 import express, { Express, Request, Response, NextFunction } from 'express';
 import { CompanyCrawler } from './companyCrawler.js';
+import { TopLowUpCrawlerWithCompany } from './topLowUpCrawler.js';
 import { logger } from './utils/logger.js';
 import { CompanyCrawlerResult } from './types/article.js';
 
@@ -129,6 +130,45 @@ app.post('/api/companies', async (req: Request, res: Response) => {
   }
 });
 
+app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
+  const sosokParam = req.query['sosok'] as string | undefined;
+  const sosok: '0' | '1' = (sosokParam === '0' || sosokParam === '1') ? sosokParam : '1';
+
+  try {
+    logger.info('Crawling top low up companies', { sosok });
+
+    const crawler = new TopLowUpCrawlerWithCompany();
+    const stocks = await crawler.crawl(sosok);
+
+    const responseData = {
+      success: true,
+      data: stocks,
+      summary: {
+        total: stocks.length,
+        withCompanyInfo: stocks.filter(s => s.companyInfo).length,
+        withoutCompanyInfo: stocks.filter(s => !s.companyInfo).length
+      },
+      crawledAt: new Date()
+    };
+    res.set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    logger.error('Top low up crawling failed', {
+      sosok,
+      error: errorMessage
+    });
+
+    const responseData = {
+      success: false,
+      error: 'Failed to crawl top low up companies',
+      message: errorMessage
+    };
+    res.status(500).set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
+  }
+});
+
 app.use((_req: Request, res: Response) => {
   res.status(404).json({
     success: false,
@@ -150,6 +190,7 @@ const server = app.listen(PORT, () => {
   console.log(`🚀 API server started at http://localhost:${PORT}`);
   console.log(`📝 GET /api/company/:code - Crawl single company`);
   console.log(`📋 POST /api/companies - Crawl multiple companies`);
+  console.log(`📊 GET /api/company/top_low_up - Crawl top low-up stocks with company info`);
   console.log(`❤️  GET /health - Health check`);
 });
 
