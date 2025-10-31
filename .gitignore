@@ -48,6 +48,9 @@ Desktop.ini
 output/*.json
 output/*.csv
 
+# Documentation
+/docs/
+
 # Misc
 *.bak
 .env.*.local
