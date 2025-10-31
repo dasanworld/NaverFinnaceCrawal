@@ -73,8 +73,26 @@ export class CompanyScraper {
     if (element.length === 0) {
       return null;
     }
-    const text = element.text().trim();
+    let text = element.text().trim();
+    text = this.normalizeKoreanText(text);
     return text || null;
+  }
+
+  private normalizeKoreanText(text: string): string {
+    if (!text) return text;
+    
+    return text
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\u200b/g, '')
+      .replace(/\u200c/g, '')
+      .replace(/\u200d/g, '')
+      .replace(/\ufeff/g, '')
+      .trim();
   }
 
   private extractNumber($: CheerioAPI, selector: string): number | null {
@@ -111,7 +129,10 @@ export class CompanyScraper {
 
     return text
       .split(/[,，、]/)
-      .map(product => product.trim())
+      .map(product => {
+        const normalized = this.normalizeKoreanText(product.trim());
+        return normalized;
+      })
       .filter(product => product.length > 0)
       .slice(0, 5);
   }

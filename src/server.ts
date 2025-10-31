@@ -39,18 +39,22 @@ app.get('/api/company/:code', async (req: Request, res: Response) => {
     const result: CompanyCrawlerResult = await crawler.crawlCompany(code);
 
     if (result.success) {
-      res.json({
+      const responseData = {
         success: true,
         data: result.companyInfo,
         crawledAt: result.crawledAt
-      });
+      };
+      res.set('Content-Type', 'application/json; charset=utf-8');
+      res.send(JSON.stringify(responseData, null, 2));
     } else {
-      res.status(404).json({
+      const responseData = {
         success: false,
         error: 'Failed to crawl company information',
         errors: result.errors,
         crawledAt: result.crawledAt
-      });
+      };
+      res.status(404).set('Content-Type', 'application/json; charset=utf-8');
+      res.send(JSON.stringify(responseData, null, 2));
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -59,11 +63,13 @@ app.get('/api/company/:code', async (req: Request, res: Response) => {
       error: errorMessage
     });
 
-    res.status(500).json({
+    const responseData = {
       success: false,
       error: 'Internal server error',
       message: errorMessage
-    });
+    };
+    res.status(500).set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
   }
 });
 
@@ -94,7 +100,7 @@ app.post('/api/companies', async (req: Request, res: Response) => {
 
     const successCount = results.filter(r => r.success).length;
 
-    res.json({
+    const responseData = {
       success: true,
       data: results,
       summary: {
@@ -103,7 +109,9 @@ app.post('/api/companies', async (req: Request, res: Response) => {
         failed: codes.length - successCount
       },
       crawledAt: new Date()
-    });
+    };
+    res.set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error('Batch company crawling failed', {
@@ -111,11 +119,13 @@ app.post('/api/companies', async (req: Request, res: Response) => {
       error: errorMessage
     });
 
-    res.status(500).json({
+    const responseData = {
       success: false,
       error: 'Internal server error',
       message: errorMessage
-    });
+    };
+    res.status(500).set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
   }
 });
 

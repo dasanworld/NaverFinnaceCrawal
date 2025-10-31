@@ -84,7 +84,26 @@ export class HtmlScraper {
     if (element.length === 0) {
       return null;
     }
-    return element.text().trim() || null;
+    let text = element.text().trim();
+    text = this.normalizeKoreanText(text);
+    return text || null;
+  }
+
+  private normalizeKoreanText(text: string): string {
+    if (!text) return text;
+    
+    return text
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\u200b/g, '')
+      .replace(/\u200c/g, '')
+      .replace(/\u200d/g, '')
+      .replace(/\ufeff/g, '')
+      .trim();
   }
 
   private extractUrl($element: CheerioSelection, selector: string): string | null {
