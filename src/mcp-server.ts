@@ -5,7 +5,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "http";
 import { Command } from "commander";
-import { z } from "zod";
 import { CompanyCrawler } from './companyCrawler.js';
 import { TopLowUpCrawlerWithCompany } from './topLowUpCrawler.js';
 import { logger } from './utils/logger.js';
@@ -66,15 +65,16 @@ function createServerInstance() {
     version: "1.0.0",
   });
 
+  // Note: Using empty inputSchema to avoid Zod schema conversion issues
+  // Input validation is handled manually in the tool handlers
+
   // Register popular stocks crawling tool
   server.registerTool(
     "crawl_popular_stocks",
     {
       title: "Crawl Popular Stocks",
       description: "Crawl popular (top low-up) stocks with company information from Naver Finance",
-      inputSchema: z.object({
-        sosok: z.enum(["0", "1"]).optional().default("0")
-      }) as any,
+      inputSchema: {},
     },
     async (request: any) => {
       const args = request["params"]?.["arguments"] as any || {};
@@ -117,22 +117,35 @@ function createServerInstance() {
     {
       title: "Crawl Company",
       description: "Crawl individual company information by stock code from Naver Finance",
-      inputSchema: z.object({
-        stockCode: z.string().regex(/^\d{6}$/, "Stock code must be 6 digits")
-      }) as any,
+      inputSchema: {},
     },
     async (request: any) => {
       const args = request["params"]?.["arguments"] as any || {};
+
+      if (!args.stockCode) {
+        throw new Error('stockCode is required.');
+      }
+
       const { stockCode } = args;
-      
-      if (!stockCode || !/^\d{6}$/.test(stockCode)) {
+
+      // Handle stock code - MCP SDK may pass as number or string
+      let stockCodeStr: string;
+      if (typeof stockCode === 'number') {
+        stockCodeStr = stockCode.toString().padStart(6, '0');
+      } else if (typeof stockCode === 'string') {
+        stockCodeStr = stockCode.padStart(6, '0');
+      } else {
+        throw new Error(`Invalid stock code type: ${typeof stockCode}. Must be a number or string.`);
+      }
+
+      if (!/^\d{6}$/.test(stockCodeStr)) {
         throw new Error('Invalid stock code. Must be 6 digits.');
       }
 
-      logger.info('MCP: Crawling company', { stockCode });
-      
+      logger.info('MCP: Crawling company', { stockCode: stockCodeStr });
+
       const crawler = new CompanyCrawler();
-      const result = await crawler.crawlCompany(stockCode);
+      const result = await crawler.crawlCompany(stockCodeStr);
       
       let responseData;
       if (result.success) {
