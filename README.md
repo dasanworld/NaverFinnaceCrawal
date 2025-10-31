@@ -7,12 +7,14 @@ A Model Context Protocol (MCP) server for crawling Korean stock and company info
 
 ## Features
 
-- 🏢 **Company Information Crawling**: Get detailed company info by stock code
-- 📈 **Popular Stocks**: Crawl top performing stocks from KOSPI/KOSDAQ
+- 🏢 **Company Information Crawling**: Get detailed company info by stock code (6-digit Korean stock codes)
+- 📈 **KOSPI Popular Stocks**: Crawl top 10 performing stocks from KOSPI market
+- 📊 **KOSDAQ Popular Stocks**: Crawl top 10 performing stocks from KOSDAQ market
 - 🌐 **Multiple Transports**: Support for both stdio and HTTP transports
-- 🇰🇷 **Korean Support**: Proper handling of Korean character encoding
+- 🇰🇷 **Korean Support**: Proper handling of Korean character encoding (EUC-KR → UTF-8)
 - 🔧 **CLI Interface**: Easy-to-use command line interface
 - 🚀 **MCP Compatible**: Works seamlessly with Claude and other MCP clients
+- ⚡ **Latest MCP SDK**: Built with MCP SDK v1.17.5 for enhanced compatibility
 
 ## Installation
 
@@ -38,8 +40,32 @@ naver-finance-crawler --transport http --port 5000
 
 ### Available Tools
 
-#### 1. `crawl_company`
-Crawl individual company information by stock code.
+#### 1. `crawl_pop_KOSPI`
+Crawl top 10 popular rising stocks from KOSPI market.
+
+**Parameters:** None required
+
+**Example:**
+```json
+{
+  "name": "crawl_pop_KOSPI"
+}
+```
+
+#### 2. `crawl_pop_KOSDAQ`
+Crawl top 10 popular rising stocks from KOSDAQ market.
+
+**Parameters:** None required
+
+**Example:**
+```json
+{
+  "name": "crawl_pop_KOSDAQ"
+}
+```
+
+#### 3. `crawl_compay`
+Crawl detailed company information by stock code.
 
 **Parameters:**
 - `stockCode` (string): 6-digit Korean stock code (e.g., "005930" for Samsung Electronics)
@@ -47,27 +73,9 @@ Crawl individual company information by stock code.
 **Example:**
 ```json
 {
-  "name": "crawl_company",
+  "name": "crawl_compay",
   "arguments": {
     "stockCode": "005930"
-  }
-}
-```
-
-#### 2. `crawl_popular_stocks`
-Crawl popular (top low-up) stocks with company information.
-
-**Parameters:**
-- `sosok` (string, optional): Market type
-  - `"0"`: KOSPI (default)
-  - `"1"`: KOSDAQ
-
-**Example:**
-```json
-{
-  "name": "crawl_popular_stocks", 
-  "arguments": {
-    "sosok": "0"
   }
 }
 ```
@@ -384,22 +392,48 @@ All responses include Korean text properly encoded and null values converted to 
   "data": [
     {
       "rank": 1,
-      "name": "삼성전자",
-      "code": "005930",
-      "currentPrice": 71500,
-      "changeAmount": 1200,
-      "changePercent": 1.71,
+      "rateOfChangeFromLow": "19.70%",
+      "name": "코아스",
+      "code": "071950",
+      "currentPrice": 4040,
+      "priceChange": {
+        "direction": "up",
+        "value": 0
+      },
+      "dailyRateOfChange": "+20.24%",
+      "openingPrice": 3375,
+      "highPrice": 4265,
+      "lowPrice": 3375,
+      "volume": 1428602,
+      "per": -0.78,
+      "roe": -146.02,
       "companyInfo": {
-        "companyName": "삼성전자",
-        "businessSummary": "...",
-        "..."
+        "companyName": "코아스 071950",
+        "stockCode": "071950",
+        "market": "071950 날짜 2025.10.31 기준(KRX 장마감) 실시간 기업개요 기업개요 동사는 1992년 설립되어 2005년 유가증권시장에 상장된 사무용 가구 전문 제조기업임. 실내칸",
+        "businessSummary": "",
+        "mainProducts": [],
+        "corporateGovernance": {
+          "ceo": null,
+          "employees": null,
+          "establishedDate": null,
+          "headquarters": null
+        },
+        "financialHighlights": {
+          "revenue": null,
+          "operatingProfit": null,
+          "netProfit": null,
+          "totalAssets": null
+        },
+        "crawledAt": "2025-10-31T14:29:47.196Z"
       }
     }
   ],
   "summary": {
-    "total": 50,
-    "withCompanyInfo": 50,
-    "withoutCompanyInfo": 0
+    "total": 30,
+    "returned": 10,
+    "market": "KOSPI",
+    "crawledAt": "2025-10-31T14:30:20.936Z"
   }
 }
 ```
@@ -413,8 +447,8 @@ All responses include Korean text properly encoded and null values converted to 
 
 ```bash
 # Clone repository
-git clone https://github.com/dasanworld/NaverFinnaceCrawal.git
-cd NaverFinnaceCrawal
+git clone https://github.com/dasanworld/NaverFinnaceCrawl.git
+cd NaverFinnaceCrawl
 
 # Install dependencies
 pnpm install
@@ -427,20 +461,62 @@ pnpm build
 
 # Run tests
 pnpm test
+
+# Validate (typecheck + lint + test)
+pnpm validate
+
+# Format code
+pnpm format
+
+# Clean build artifacts
+pnpm clean
+```
+
+### Recent Changes (v1.0.1)
+
+- ✅ **MCP SDK v1.17.5**: Updated for enhanced keyValidator compatibility
+- ✅ **Bug Fixes**: Resolved undici File error and keyValidator parsing issues
+- ✅ **Performance**: Limited popular stocks list to maximum 30 items
+- ✅ **Installation**: Added prerequisites warning for global package installation
+- ✅ **CLI**: Enhanced error handling and logging
+
+### Project Structure
+
+```
+src/
+├── mcp-server.ts          # Main MCP server with tool definitions
+├── server.ts              # HTTP API server
+├── companyCrawler.ts      # Individual company information crawler
+├── topLowUpCrawler.ts     # Popular stocks crawler with company info
+├── crawler/
+│   ├── companyFetcher.ts  # Company data fetching logic
+│   ├── companyScraper.ts  # Company HTML scraping
+│   ├── topLowUpFetcher.ts # Popular stocks fetching
+│   ├── topLowUpScraper.ts # Popular stocks HTML scraping
+│   ├── fetcher.ts         # Base HTTP client with Korean encoding
+│   └── scraper.ts         # Base HTML scraping utilities
+├── types/
+│   └── article.ts         # TypeScript type definitions
+└── utils/
+    ├── logger.ts          # Logging utilities
+    └── fileWriter.ts      # File output utilities
 ```
 
 ## Architecture
 
-- **MCP Server**: Built using @modelcontextprotocol/sdk
+- **MCP Server**: Built using @modelcontextprotocol/sdk v1.17.5
 - **HTTP Client**: Axios with proper Korean encoding (EUC-KR → UTF-8)
 - **HTML Parsing**: Cheerio for DOM manipulation
 - **CLI**: Commander.js for argument parsing
-- **Type Safety**: Full TypeScript support
+- **Schema Validation**: Zod for runtime type validation
+- **Type Safety**: Full TypeScript support with strict mode
+- **Package Manager**: pnpm with workspace support
 
 ## Requirements
 
 - Node.js ≥ 18.0.0
-- Compatible with MCP protocol
+- pnpm ≥ 8.0.0 (recommended package manager)
+- Compatible with MCP protocol v1.0
 
 ## License
 
