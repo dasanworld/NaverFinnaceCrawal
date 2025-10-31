@@ -4,11 +4,12 @@ import { logger } from './utils/logger.js';
 import { CompanyCrawlerResult } from './types/article.js';
 
 const app: Express = express();
-const PORT = process.env.PORT ?? 3000;
+const PORT = process.env['PORT'] ?? 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 
-app.use((req: Request, _res: Response, next: NextFunction) => {
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   logger.info(`${req.method} ${req.path}`, {
     body: req.body,
     query: req.query
@@ -125,7 +126,7 @@ app.use((_req: Request, res: Response) => {
   });
 });
 
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: Error, _req: Request, res: Response) => {
   logger.error('Unhandled error', { error: err.message, stack: err.stack });
 
   res.status(500).json({
