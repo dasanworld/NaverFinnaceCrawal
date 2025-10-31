@@ -5,10 +5,15 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "http";
 import { Command } from "commander";
-import { z } from "zod";
 import { CompanyCrawler } from './companyCrawler.js';
 import { TopLowUpCrawlerWithCompany } from './topLowUpCrawler.js';
 import { logger } from './utils/logger.js';
+
+// Simple test server based on MCP SDK example
+const server = new McpServer({
+  name: "naver-finance-crawler",
+  version: "1.0.0",
+});
 
 /** Default HTTP server port */
 const DEFAULT_PORT = 5000;
@@ -51,129 +56,76 @@ const CLI_PORT = (() => {
   return isNaN(parsed) ? undefined : parsed;
 })();
 
-// JSON replacer to convert null to 0
-const jsonReplacer = (_key: string, value: unknown) => {
-  if (value === null) {
-    return 0;
+// Register tools based on MCP SDK examples - simplified
+server.registerTool('crawl_popular_stocks', {
+  title: 'Crawl Popular Stocks',
+  description: 'Crawl popular (top low-up) stocks with company information from Naver Finance'
+}, async (args: any) => {
+  const sosok = args.sosok || "0";
+
+  logger.info('MCP: Crawling popular stocks', { sosok });
+
+  const crawler = new TopLowUpCrawlerWithCompany();
+  const stocks = await crawler.crawl(sosok);
+
+  const responseData = {
+    success: true,
+    data: stocks.slice(0, 10), // 상위 10개만 반환
+    summary: {
+      total: stocks.length,
+      requested: 10,
+      withCompanyInfo: stocks.slice(0, 10).filter(s => s.companyInfo).length,
+      withoutCompanyInfo: stocks.slice(0, 10).filter(s => !s.companyInfo).length
+    },
+    crawledAt: new Date()
+  };
+
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify(responseData, null, 2)
+      }
+    ]
+  };
+});
+
+server.registerTool('crawl_company', {
+  title: 'Crawl Company',
+  description: 'Crawl individual company information by stock code from Naver Finance'
+}, async (args: any) => {
+  const stockCode = args.stockCode;
+
+  logger.info('MCP: Crawling company', { stockCode });
+
+  const crawler = new CompanyCrawler();
+  const result = await crawler.crawlCompany(stockCode);
+
+  let responseData;
+  if (result.success) {
+    responseData = {
+      success: true,
+      data: result.companyInfo,
+      crawledAt: result.crawledAt
+    };
+  } else {
+    responseData = {
+      success: false,
+      error: 'Failed to crawl company information',
+      errors: result.errors,
+      crawledAt: result.crawledAt
+    };
   }
-  return value;
-};
 
-// Function to create a new server instance with all tools registered
-function createServerInstance() {
-  const server = new McpServer({
-    name: "naver-finance-crawler",
-    version: "1.0.0",
-  });
-
-  // Define Zod schemas for input validation
-  const crawlPopularStocksSchema = z.object({
-    sosok: z.enum(["0", "1"]).optional().default("0")
-  });
-
-  const crawlCompanySchema = z.object({
-    stockCode: z.string().regex(/^\d{6}$/, "Stock code must be 6 digits")
-  });
-
-  // Register popular stocks crawling tool
-  server.registerTool(
-    "crawl_popular_stocks",
-    {
-      title: "Crawl Popular Stocks",
-      description: "Crawl popular (top low-up) stocks with company information from Naver Finance",
-      inputSchema: {},
-    },
-    async (request: any) => {
-      const args = request["params"]?.["arguments"] as any || {};
-
-      // Validate input using Zod schema
-      const validationResult = crawlPopularStocksSchema.safeParse(args);
-      if (!validationResult.success) {
-        throw new Error(`Invalid input: ${validationResult.error.message}`);
+  return {
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify(responseData, null, 2)
       }
-
-      const { sosok = "0" } = validationResult.data;
-
-      logger.info('MCP: Crawling popular stocks', { sosok });
-      
-      const crawler = new TopLowUpCrawlerWithCompany();
-      const stocks = await crawler.crawl(sosok);
-      
-      const responseData = {
-        success: true,
-        data: stocks,
-        summary: {
-          total: stocks.length,
-          withCompanyInfo: stocks.filter(s => s.companyInfo).length,
-          withoutCompanyInfo: stocks.filter(s => !s.companyInfo).length
-        },
-        crawledAt: new Date()
-      };
-
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: JSON.stringify(responseData, jsonReplacer, 2)
-          }
-        ]
-      };
-    }
-  );
-
-  // Register individual company crawling tool
-  server.registerTool(
-    "crawl_company",
-    {
-      title: "Crawl Company",
-      description: "Crawl individual company information by stock code from Naver Finance",
-      inputSchema: {},
-    },
-    async (request: any) => {
-      const args = request["params"]?.["arguments"] as any || {};
-
-      // Validate input using Zod schema
-      const validationResult = crawlCompanySchema.safeParse(args);
-      if (!validationResult.success) {
-        throw new Error(`Invalid input: ${validationResult.error.message}`);
-      }
-
-      const { stockCode } = validationResult.data;
-
-      logger.info('MCP: Crawling company', { stockCode });
-
-      const crawler = new CompanyCrawler();
-      const result = await crawler.crawlCompany(stockCode);
-      
-      let responseData;
-      if (result.success) {
-        responseData = {
-          success: true,
-          data: result.companyInfo,
-          crawledAt: result.crawledAt
-        };
-      } else {
-        responseData = {
-          success: false,
-          error: 'Failed to crawl company information',
-          errors: result.errors,
-          crawledAt: result.crawledAt
-        };
-      }
-
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: JSON.stringify(responseData, jsonReplacer, 2)
-          }
-        ]
-      };
-    }
-  );
-
-  return server;
-}
+    ]
+  };
+});
 
 async function main() {
   const transportType = TRANSPORT_TYPE;
@@ -189,10 +141,7 @@ async function main() {
 
       try {
         if (pathname === "/mcp" && req.method === "POST") {
-          // Create new server instance for each request
-          const requestServer = createServerInstance();
-
-          // Create a new transport for each request to prevent request ID collisions
+          // Use the global server instance
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: undefined,
             enableJsonResponse: true,
@@ -200,10 +149,9 @@ async function main() {
 
           res.on("close", () => {
             transport.close();
-            requestServer.close();
           });
 
-          await requestServer.connect(transport);
+          await server.connect(transport);
           await transport.handleRequest(req, res);
         } else {
           res.writeHead(404, { "Content-Type": "application/json" });
@@ -241,8 +189,7 @@ async function main() {
     // Start the server with initial port
     startServer(initialPort);
   } else {
-    // Stdio transport
-    const server = createServerInstance();
+    // Stdio transport - use the global server instance
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error(`Naver Finance Crawler MCP Server running on stdio`);
