@@ -57,13 +57,17 @@ class Logger {
 
     const formattedMessage = this.formatMessage(logMessage);
     
-    if (level === 'error') {
-      console.error(formattedMessage);
-    } else if (level === 'warn') {
-      console.warn(formattedMessage);
-    } else {
-      console.log(formattedMessage);
+    // MCP 통신은 stdout을 통해 JSON을 송수신하므로, 모든 로그는 stderr로만 출력한다.
+    // process.stderr.write를 사용하면 버퍼링 없이 즉시 기록된다.
+    const output = `${formattedMessage}\n`;
+    if (level === 'debug') {
+      // 디버그 로그는 기본적으로 비활성화되어 있지만, 동일하게 stderr로 보낸다.
+      process.stderr.write(output);
+      return;
     }
+
+    // warn, info, error 로그도 동일하게 stderr로 출력하여 MCP 프로토콜 메시지를 보호한다.
+    process.stderr.write(output);
   }
 }
 
