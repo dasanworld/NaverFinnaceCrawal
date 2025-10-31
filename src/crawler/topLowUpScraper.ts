@@ -16,7 +16,56 @@ export class TopLowUpScraper {
         htmlLength: html.length
       });
 
-      $('div.box_type_l table.type_2 tr[onmouseover]').each((index, element) => {
+      const selector = 'div.box_type_l table.type_2 tr[onmouseover]';
+      const matchedElements = $(selector);
+      logger.info('Matched table rows', {
+        selector,
+        count: matchedElements.length
+      });
+
+      if (matchedElements.length === 0) {
+        logger.warn('No matching rows found with onmouseover, using table.type_2 tr');
+        const alt1 = $('table.type_2 tr[onmouseover]').length;
+        const alt2 = $('table.type_2 tr').length;
+        const alt3 = $('tr[onmouseover]').length;
+        logger.info('Alternative selectors', {
+          'table.type_2 tr[onmouseover]': alt1,
+          'table.type_2 tr': alt2,
+          'tr[onmouseover]': alt3
+        });
+        
+        const rows = $('table.type_2 tr');
+        logger.info('Processing table rows', { totalRows: rows.length });
+        
+        rows.each((index, element) => {
+          try {
+            const columns = $(element).find('td');
+            
+            if (columns.length !== 12) {
+              return;
+            }
+            
+            const stock = this.extractStockData($, element, columns, index);
+            if (stock) {
+              stocks.push(stock);
+            }
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            logger.warn('Failed to parse stock row', {
+              index,
+              error: errorMessage
+            });
+          }
+        });
+        
+        logger.info('Top low up HTML parsing completed', {
+          totalStocks: stocks.length
+        });
+        
+        return stocks;
+      }
+
+      matchedElements.each((index, element) => {
         try {
           const columns = $(element).find('td');
 
@@ -138,6 +187,10 @@ export class TopLowUpScraper {
       .replace(/\u200c/g, '')
       .replace(/\u200d/g, '')
       .replace(/\ufeff/g, '')
+      .replace(/\n/g, ' ')
+      .replace(/\r/g, ' ')
+      .replace(/\t/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 }

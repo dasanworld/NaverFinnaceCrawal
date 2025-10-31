@@ -103,6 +103,10 @@ export class HtmlScraper {
       .replace(/\u200c/g, '')
       .replace(/\u200d/g, '')
       .replace(/\ufeff/g, '')
+      .replace(/\n/g, ' ')
+      .replace(/\r/g, ' ')
+      .replace(/\t/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 

@@ -24,7 +24,7 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
   const sosokParam = req.query['sosok'] as string | undefined;
-  const sosok: '0' | '1' = (sosokParam === '0' || sosokParam === '1') ? sosokParam : '1';
+  const sosok: '0' | '1' = (sosokParam === '0' || sosokParam === '1') ? sosokParam : '0';
 
   try {
     logger.info('Crawling top low up companies', { sosok });
