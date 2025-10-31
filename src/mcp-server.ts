@@ -5,6 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "http";
 import { Command } from "commander";
+import { z } from "zod";
 import { CompanyCrawler } from './companyCrawler.js';
 import { TopLowUpCrawlerWithCompany } from './topLowUpCrawler.js';
 import { logger } from './utils/logger.js';
@@ -71,21 +72,13 @@ function createServerInstance() {
     {
       title: "Crawl Popular Stocks",
       description: "Crawl popular (top low-up) stocks with company information from Naver Finance",
-      inputSchema: {
-        type: "object",
-        properties: {
-          sosok: {
-            type: "string",
-            enum: ["0", "1"],
-            description: "Market type: 0 for KOSPI, 1 for KOSDAQ",
-            default: "0"
-          }
-        }
-      },
-      outputSchema: undefined,
+      inputSchema: z.object({
+        sosok: z.enum(["0", "1"]).optional().default("0")
+      }) as any,
     },
-    async (request) => {
-      const { sosok = "0" } = request.params.arguments as { sosok?: "0" | "1" };
+    async (request: any) => {
+      const args = request["params"]?.["arguments"] as any || {};
+      const { sosok = "0" } = args;
       
       if (sosok !== "0" && sosok !== "1") {
         throw new Error('sosok must be "0" (KOSPI) or "1" (KOSDAQ)');
@@ -110,7 +103,7 @@ function createServerInstance() {
       return {
         content: [
           {
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(responseData, jsonReplacer, 2)
           }
         ]
@@ -124,21 +117,13 @@ function createServerInstance() {
     {
       title: "Crawl Company",
       description: "Crawl individual company information by stock code from Naver Finance",
-      inputSchema: {
-        type: "object",
-        properties: {
-          stockCode: {
-            type: "string",
-            description: "Korean stock code (6 digits)",
-            pattern: "^\\d{6}$"
-          }
-        },
-        required: ["stockCode"]
-      },
-      outputSchema: undefined,
+      inputSchema: z.object({
+        stockCode: z.string().regex(/^\d{6}$/, "Stock code must be 6 digits")
+      }) as any,
     },
-    async (request) => {
-      const { stockCode } = request.params.arguments as { stockCode: string };
+    async (request: any) => {
+      const args = request["params"]?.["arguments"] as any || {};
+      const { stockCode } = args;
       
       if (!stockCode || !/^\d{6}$/.test(stockCode)) {
         throw new Error('Invalid stock code. Must be 6 digits.');
@@ -168,7 +153,7 @@ function createServerInstance() {
       return {
         content: [
           {
-            type: "text",
+            type: "text" as const,
             text: JSON.stringify(responseData, jsonReplacer, 2)
           }
         ]
