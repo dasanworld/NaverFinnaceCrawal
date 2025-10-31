@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
-import { decode } from 'iconv-lite';
+import pkg from 'iconv-lite';
+const { decode } = pkg;
 import { TopLowUpCrawlerConfig } from '../types/article.js';
 import { logger } from '../utils/logger.js';
 

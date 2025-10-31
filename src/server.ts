@@ -22,6 +22,45 @@ app.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
+  const sosokParam = req.query['sosok'] as string | undefined;
+  const sosok: '0' | '1' = (sosokParam === '0' || sosokParam === '1') ? sosokParam : '1';
+
+  try {
+    logger.info('Crawling top low up companies', { sosok });
+
+    const crawler = new TopLowUpCrawlerWithCompany();
+    const stocks = await crawler.crawl(sosok);
+
+    const responseData = {
+      success: true,
+      data: stocks,
+      summary: {
+        total: stocks.length,
+        withCompanyInfo: stocks.filter(s => s.companyInfo).length,
+        withoutCompanyInfo: stocks.filter(s => !s.companyInfo).length
+      },
+      crawledAt: new Date()
+    };
+    res.set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    logger.error('Top low up crawling failed', {
+      sosok,
+      error: errorMessage
+    });
+
+    const responseData = {
+      success: false,
+      error: 'Failed to crawl top low up companies',
+      message: errorMessage
+    };
+    res.status(500).set('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(responseData, null, 2));
+  }
+});
+
 app.get('/api/company/:code', async (req: Request, res: Response) => {
   const { code } = req.params;
 
@@ -123,45 +162,6 @@ app.post('/api/companies', async (req: Request, res: Response) => {
     const responseData = {
       success: false,
       error: 'Internal server error',
-      message: errorMessage
-    };
-    res.status(500).set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
-  }
-});
-
-app.get('/api/company/top_low_up', async (req: Request, res: Response) => {
-  const sosokParam = req.query['sosok'] as string | undefined;
-  const sosok: '0' | '1' = (sosokParam === '0' || sosokParam === '1') ? sosokParam : '1';
-
-  try {
-    logger.info('Crawling top low up companies', { sosok });
-
-    const crawler = new TopLowUpCrawlerWithCompany();
-    const stocks = await crawler.crawl(sosok);
-
-    const responseData = {
-      success: true,
-      data: stocks,
-      summary: {
-        total: stocks.length,
-        withCompanyInfo: stocks.filter(s => s.companyInfo).length,
-        withoutCompanyInfo: stocks.filter(s => !s.companyInfo).length
-      },
-      crawledAt: new Date()
-    };
-    res.set('Content-Type', 'application/json; charset=utf-8');
-    res.send(JSON.stringify(responseData, null, 2));
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    logger.error('Top low up crawling failed', {
-      sosok,
-      error: errorMessage
-    });
-
-    const responseData = {
-      success: false,
-      error: 'Failed to crawl top low up companies',
       message: errorMessage
     };
     res.status(500).set('Content-Type', 'application/json; charset=utf-8');
