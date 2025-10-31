@@ -59,10 +59,12 @@ export class TopLowUpScraper {
         });
         
         logger.info('Top low up HTML parsing completed', {
-          totalStocks: stocks.length
+          totalStocks: stocks.length,
+          limitedTo: Math.min(stocks.length, 30)
         });
-        
-        return stocks;
+
+        // 최대 30개로 제한
+        return stocks.slice(0, 30);
       }
 
       matchedElements.each((index, element) => {
@@ -91,10 +93,12 @@ export class TopLowUpScraper {
       });
 
       logger.info('Top low up HTML parsing completed', {
-        totalStocks: stocks.length
+        totalStocks: stocks.length,
+        limitedTo: Math.min(stocks.length, 30)
       });
 
-      return stocks;
+      // 최대 30개로 제한
+      return stocks.slice(0, 30);
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
