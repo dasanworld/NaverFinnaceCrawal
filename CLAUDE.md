@@ -9,12 +9,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ### Development
-- `pnpm dev` - Run the crawler directly with tsx (no build step required)
+- `pnpm dev` - Run the news crawler with tsx (no build step required)
+- `pnpm dev:api` - Run Express API server with tsx
 - `pnpm build` - Compile TypeScript to JavaScript in `/dist`
-- `pnpm start` - Run compiled JavaScript from dist/
+- `pnpm start` - Run compiled news crawler from dist/
+- `pnpm start:api` - Run compiled API server from dist/
 
 ### Testing
 - `pnpm test` - Run all unit and integration tests
+- `pnpm test:run` - Run tests once (non-watch mode)
 - `pnpm test:watch` - Run tests in watch mode
 - `pnpm test:coverage` - Run tests with coverage report (generates HTML report in coverage/)
 - Run single test: `pnpm test tests/unit/fetcher.test.ts`
@@ -22,7 +25,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Code Quality
 - `pnpm lint` - Run ESLint on src/ directory
 - `pnpm lint:fix` - Automatically fix linting issues
-- `pnpm clean` - Remove dist/ directory
+- `pnpm format` - Format code with Prettier
+- `pnpm typecheck` - Run TypeScript type checking without emitting
+- `pnpm validate` - Run typecheck, lint, and tests (CI-like validation)
+- `pnpm clean` - Remove dist/ and coverage/ directories
 
 ## Architecture
 
@@ -30,15 +36,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 src/
-├── index.ts                 # Main entry point with NewsCrawler class
+├── index.ts                    # News crawler entry point
+├── server.ts                   # Express API server for company crawling
+├── companyCrawler.ts           # CompanyCrawler - orchestrates company info crawling
 ├── crawler/
-│   ├── fetcher.ts          # HttpFetcher - handles HTTP requests with retry logic
-│   └── scraper.ts          # HtmlScraper - parses HTML and extracts articles using Cheerio
+│   ├── fetcher.ts             # HttpFetcher - HTTP requests with retry logic
+│   ├── scraper.ts             # HtmlScraper - parses news articles
+│   ├── companyFetcher.ts       # CompanyFetcher - fetches company pages
+│   └── companyScraper.ts       # CompanyScraper - parses company info
 ├── types/
-│   └── article.ts          # Type definitions (Article, CrawlerConfig, etc)
+│   └── article.ts             # Type definitions for all data structures
 └── utils/
-    ├── logger.ts           # Logger singleton - structured logging with levels
-    └── fileWriter.ts       # FileWriter - saves articles and results to JSON
+    ├── logger.ts              # Logger singleton - structured logging
+    └── fileWriter.ts          # FileWriter - saves to JSON
 ```
 
 ### Main Components
@@ -72,6 +82,34 @@ src/
 - Creates directories recursively
 - Outputs formatted JSON with 2-space indentation
 
+**CompanyCrawler** (src/companyCrawler.ts) - Company information crawling:
+- `crawlCompany(stockCode)` - Crawl single company by stock code
+- `crawlMultipleCompanies(stockCodes)` - Batch crawl with 1s delay between requests
+- Static save methods for results
+- Handles errors gracefully with detailed logging
+
+**Express API Server** (src/server.ts) - RESTful API for company crawling:
+- `GET /api/company/:code` - Crawl single company, returns CompanyInfo
+- `POST /api/companies` - Batch crawl (max 10 codes), request body: `{ codes: string[] }`
+- `GET /health` - Health check endpoint
+- Returns consistent JSON response format with `success` flag
+- Implements error handling middleware and request logging
+
+## API Examples
+
+```bash
+# Single company crawl
+curl http://localhost:3000/api/company/005930
+
+# Batch crawl
+curl -X POST http://localhost:3000/api/companies \
+  -H "Content-Type: application/json" \
+  -d '{ "codes": ["005930", "000660", "035420"] }'
+
+# Health check
+curl http://localhost:3000/health
+```
+
 ## Development Notes
 
 ### TypeScript Configuration
@@ -89,9 +127,12 @@ src/
 ### Important Implementation Details
 - Uses ES modules (type: "module" in package.json)
 - Node 18+ required
-- Package manager: pnpm@8.12.0 (strict lockfile)
-- Private class members (e.g., `private config` in HttpFetcher) require accessor pattern for tests
+- Package manager: pnpm@8.12.0
+- Private class members require accessor pattern for tests
 - File paths use `.js` extensions in import statements (ESM requirement)
+- Express server runs on port 3000 by default (configurable via PORT env var)
+- Batch crawling includes 1-second delay between requests to avoid overwhelming target server
+- API enforces max 10 stock codes per batch request
 
 ### ESLint Rules to Follow
 - Prefer nullish coalescing (`??`) over OR (`||`)
@@ -101,6 +142,17 @@ src/
 - Template literals over string concatenation
 - No unused variables or parameters
 
-## Git Repository Status
+## Dependencies
 
-Not yet a git repository - initialize if needed for version control.
+### Runtime
+- `axios` - HTTP client for fetching web pages
+- `cheerio` - jQuery-like DOM parsing library
+- `express` - Web framework for API server
+
+### Development
+- `typescript` - TypeScript compiler
+- `tsx` - Execute TypeScript files directly
+- `vitest` - Modern test runner
+- `eslint` - Code linting
+- `prettier` - Code formatting
+- `@types/*` - TypeScript type definitions

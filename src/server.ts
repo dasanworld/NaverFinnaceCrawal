@@ -1,0 +1,151 @@
+import express, { Express, Request, Response, NextFunction } from 'express';
+import { CompanyCrawler } from './companyCrawler.js';
+import { logger } from './utils/logger.js';
+import { CompanyCrawlerResult } from './types/article.js';
+
+const app: Express = express();
+const PORT = process.env.PORT ?? 3000;
+
+app.use(express.json());
+
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  logger.info(`${req.method} ${req.path}`, {
+    body: req.body,
+    query: req.query
+  });
+  next();
+});
+
+app.get('/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.get('/api/company/:code', async (req: Request, res: Response) => {
+  const { code } = req.params;
+
+  if (!code || code.trim() === '') {
+    res.status(400).json({
+      success: false,
+      error: 'Stock code is required'
+    });
+    return;
+  }
+
+  try {
+    logger.info('Crawling company', { stockCode: code });
+
+    const crawler = new CompanyCrawler();
+    const result: CompanyCrawlerResult = await crawler.crawlCompany(code);
+
+    if (result.success) {
+      res.json({
+        success: true,
+        data: result.companyInfo,
+        crawledAt: result.crawledAt
+      });
+    } else {
+      res.status(404).json({
+        success: false,
+        error: 'Failed to crawl company information',
+        errors: result.errors,
+        crawledAt: result.crawledAt
+      });
+    }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    logger.error('Company crawling failed', {
+      stockCode: code,
+      error: errorMessage
+    });
+
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error',
+      message: errorMessage
+    });
+  }
+});
+
+app.post('/api/companies', async (req: Request, res: Response) => {
+  const { codes } = req.body as { codes?: string[] };
+
+  if (!codes || !Array.isArray(codes) || codes.length === 0) {
+    res.status(400).json({
+      success: false,
+      error: 'Array of stock codes is required'
+    });
+    return;
+  }
+
+  if (codes.length > 10) {
+    res.status(400).json({
+      success: false,
+      error: 'Maximum 10 stock codes per request'
+    });
+    return;
+  }
+
+  try {
+    logger.info('Batch crawling companies', { codes, count: codes.length });
+
+    const crawler = new CompanyCrawler();
+    const results = await crawler.crawlMultipleCompanies(codes);
+
+    const successCount = results.filter(r => r.success).length;
+
+    res.json({
+      success: true,
+      data: results,
+      summary: {
+        total: codes.length,
+        successful: successCount,
+        failed: codes.length - successCount
+      },
+      crawledAt: new Date()
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    logger.error('Batch company crawling failed', {
+      codesCount: codes.length,
+      error: errorMessage
+    });
+
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error',
+      message: errorMessage
+    });
+  }
+});
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: 'Not found'
+  });
+});
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  logger.error('Unhandled error', { error: err.message, stack: err.stack });
+
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error'
+  });
+});
+
+const server = app.listen(PORT, () => {
+  logger.info(`Server running on port ${PORT}`);
+  console.log(`🚀 API server started at http://localhost:${PORT}`);
+  console.log(`📝 GET /api/company/:code - Crawl single company`);
+  console.log(`📋 POST /api/companies - Crawl multiple companies`);
+  console.log(`❤️  GET /health - Health check`);
+});
+
+process.on('SIGINT', () => {
+  logger.info('Shutting down server');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+});
