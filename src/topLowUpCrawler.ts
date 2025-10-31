@@ -34,6 +34,9 @@ export class TopLowUpCrawlerWithCompany {
         startTime
       });
 
+      const config = TopLowUpFetcher.createDefaultConfig(sosok);
+      this.fetcher = new TopLowUpFetcher(config);
+
       const html = await this.fetcher.fetchTopLowUpPage();
       const stocks = this.scraper.parseStockData(html);
 
