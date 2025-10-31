@@ -1,12 +1,25 @@
 {
   "name": "naver-finance-crawler",
   "version": "1.0.0",
-  "description": "News article crawler for economic news with TypeScript and Node.js",
+  "description": "MCP server for crawling Korean stock and company information from Naver Finance with support for both HTTP and stdio transports",
   "main": "dist/mcp-server.js",
   "bin": {
     "naver-finance-crawler": "dist/mcp-server.js"
   },
   "type": "module",
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dasanworld/NaverFinnaceCrawal.git"
+  },
+  "homepage": "https://github.com/dasanworld/NaverFinnaceCrawal#readme",
+  "bugs": {
+    "url": "https://github.com/dasanworld/NaverFinnaceCrawal/issues"
+  },
   "scripts": {
     "dev": "tsx src/index.ts",
     "dev:api": "tsx src/server.ts",
@@ -27,17 +40,25 @@
     "validate": "pnpm run typecheck && pnpm run lint && pnpm run test:run"
   },
   "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "naver",
+    "finance",
+    "korean",
+    "stocks",
     "crawler",
     "scraper",
-    "news",
-    "economics",
+    "company-info",
+    "kospi",
+    "kosdaq",
     "typescript",
-    "node.js",
-    "axios",
-    "cheerio"
+    "claude"
   ],
-  "author": "Your Name",
+  "author": "dasanworld",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.20.2",
     "axios": "^1.6.2",

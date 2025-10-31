@@ -1,0 +1,68 @@
+# Source files
+src/
+tests/
+
+# Development files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build and test artifacts
+coverage/
+*.lcov
+.nyc_output
+*.tsbuildinfo
+
+# Development dependencies
+node_modules/
+pnpm-lock.yaml
+
+# Environment files
+.env
+.env.*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Development output
+output/
+
+# Documentation (except README)
+/docs/
+
+# IDE files
+.vscode/
+.idea/
+
+# Backup files
+*.bak
+
+# Test files
+vitest.config.ts
+*.test.ts
+*.spec.ts
+
+# Development configs
+.prettierrc
+.eslintrc*
+tsconfig.json
+
+# Temporary files
+tmp/
+temp/
