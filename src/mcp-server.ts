@@ -5,6 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "http";
 import { Command } from "commander";
+import { z } from "zod";
 import { CompanyCrawler } from './companyCrawler.js';
 import { TopLowUpCrawlerWithCompany } from './topLowUpCrawler.js';
 import { logger } from './utils/logger.js';
@@ -65,8 +66,14 @@ function createServerInstance() {
     version: "1.0.0",
   });
 
-  // Note: Using empty inputSchema to avoid Zod schema conversion issues
-  // Input validation is handled manually in the tool handlers
+  // Define Zod schemas for input validation
+  const crawlPopularStocksSchema = z.object({
+    sosok: z.enum(["0", "1"]).optional().default("0")
+  });
+
+  const crawlCompanySchema = z.object({
+    stockCode: z.string().regex(/^\d{6}$/, "Stock code must be 6 digits")
+  });
 
   // Register popular stocks crawling tool
   server.registerTool(
@@ -78,11 +85,14 @@ function createServerInstance() {
     },
     async (request: any) => {
       const args = request["params"]?.["arguments"] as any || {};
-      const { sosok = "0" } = args;
-      
-      if (sosok !== "0" && sosok !== "1") {
-        throw new Error('sosok must be "0" (KOSPI) or "1" (KOSDAQ)');
+
+      // Validate input using Zod schema
+      const validationResult = crawlPopularStocksSchema.safeParse(args);
+      if (!validationResult.success) {
+        throw new Error(`Invalid input: ${validationResult.error.message}`);
       }
+
+      const { sosok = "0" } = validationResult.data;
 
       logger.info('MCP: Crawling popular stocks', { sosok });
       
@@ -122,30 +132,18 @@ function createServerInstance() {
     async (request: any) => {
       const args = request["params"]?.["arguments"] as any || {};
 
-      if (!args.stockCode) {
-        throw new Error('stockCode is required.');
+      // Validate input using Zod schema
+      const validationResult = crawlCompanySchema.safeParse(args);
+      if (!validationResult.success) {
+        throw new Error(`Invalid input: ${validationResult.error.message}`);
       }
 
-      const { stockCode } = args;
+      const { stockCode } = validationResult.data;
 
-      // Handle stock code - MCP SDK may pass as number or string
-      let stockCodeStr: string;
-      if (typeof stockCode === 'number') {
-        stockCodeStr = stockCode.toString().padStart(6, '0');
-      } else if (typeof stockCode === 'string') {
-        stockCodeStr = stockCode.padStart(6, '0');
-      } else {
-        throw new Error(`Invalid stock code type: ${typeof stockCode}. Must be a number or string.`);
-      }
-
-      if (!/^\d{6}$/.test(stockCodeStr)) {
-        throw new Error('Invalid stock code. Must be 6 digits.');
-      }
-
-      logger.info('MCP: Crawling company', { stockCode: stockCodeStr });
+      logger.info('MCP: Crawling company', { stockCode });
 
       const crawler = new CompanyCrawler();
-      const result = await crawler.crawlCompany(stockCodeStr);
+      const result = await crawler.crawlCompany(stockCode);
       
       let responseData;
       if (result.success) {
