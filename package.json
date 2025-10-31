@@ -1,6 +1,6 @@
 {
   "name": "naver-finance-crawler",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MCP server for crawling Korean stock and company information from Naver Finance with support for both HTTP and stdio transports",
   "main": "dist/mcp-server.js",
   "bin": {
