@@ -74,6 +74,12 @@ Crawl popular (top low-up) stocks with company information.
 
 ## Integration with AI Tools
 
+**⚠️ Prerequisites:** Before configuring any IDE integration, make sure to install the package globally:
+
+```bash
+npm install -g naver-finance-crawler
+```
+
 ### Claude Desktop
 
 Add this to your Claude Desktop MCP settings (`claude_desktop_config.json`):
