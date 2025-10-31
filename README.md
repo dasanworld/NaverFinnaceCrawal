@@ -72,9 +72,15 @@ Crawl popular (top low-up) stocks with company information.
 }
 ```
 
-### Integration with Claude Desktop
+## Integration with AI Tools
 
-Add this to your Claude Desktop MCP settings:
+### Claude Desktop
+
+Add this to your Claude Desktop MCP settings (`claude_desktop_config.json`):
+
+**Location:**
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
@@ -85,6 +91,232 @@ Add this to your Claude Desktop MCP settings:
     }
   }
 }
+```
+
+### Cursor IDE
+
+1. **Install the MCP extension** for Cursor
+2. **Add server configuration** in your workspace settings (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "naver-finance": {
+      "command": "naver-finance-crawler",
+      "args": ["--transport", "stdio"],
+      "env": {}
+    }
+  }
+}
+```
+
+3. **Restart Cursor** to load the MCP server
+
+### Zed Editor
+
+Add to your Zed settings (`~/.config/zed/settings.json`):
+
+```json
+{
+  "experimental": {
+    "mcp": {
+      "servers": {
+        "naver-finance": {
+          "command": "naver-finance-crawler",
+          "args": ["--transport", "stdio"]
+        }
+      }
+    }
+  }
+}
+```
+
+### Continue.dev (VS Code Extension)
+
+1. **Install Continue.dev extension** in VS Code
+2. **Configure MCP server** in Continue config (`~/.continue/config.json`):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "naver-finance": {
+        "command": "naver-finance-crawler",
+        "args": ["--transport", "stdio"]
+      }
+    }
+  }
+}
+```
+
+### Custom Integration (Any MCP Client)
+
+#### Stdio Transport
+```bash
+# Start the server
+naver-finance-crawler --transport stdio
+
+# Send JSON-RPC requests via stdin
+echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}' | naver-finance-crawler
+```
+
+#### HTTP Transport
+```bash
+# Start HTTP server
+naver-finance-crawler --transport http --port 5000
+
+# Make HTTP requests
+curl -X POST http://localhost:5000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}'
+```
+
+### Aider (AI Pair Programming)
+
+```bash
+# Use with Aider CLI
+aider --mcp-server naver-finance-crawler
+```
+
+### Windsurf IDE (Codeium)
+
+1. **Open Windsurf IDE settings**
+2. **Navigate to Extensions → MCP**
+3. **Add new MCP server**:
+   - **Name**: `naver-finance`
+   - **Command**: `naver-finance-crawler`
+   - **Args**: `["--transport", "stdio"]`
+
+### Replit Agent
+
+Add to your Replit configuration (`.replit`):
+
+```toml
+[mcp]
+  [mcp.servers.naver-finance]
+  command = "naver-finance-crawler"
+  args = ["--transport", "stdio"]
+```
+
+### Bolt.new / StackBlitz
+
+In your project settings, add MCP server configuration:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "naver-finance": {
+        "command": "npx",
+        "args": ["naver-finance-crawler", "--transport", "stdio"]
+      }
+    }
+  }
+}
+```
+
+### Sourcegraph Cody
+
+Add to Cody extension settings (`cody.json`):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "naver-finance": {
+        "command": "naver-finance-crawler",
+        "args": ["--transport", "stdio"]
+      }
+    }
+  }
+}
+```
+
+### TabNine
+
+Configure in TabNine settings:
+
+```json
+{
+  "mcp_servers": [
+    {
+      "name": "naver-finance",
+      "command": "naver-finance-crawler",
+      "args": ["--transport", "stdio"]
+    }
+  ]
+}
+```
+
+### Custom Integrations
+
+#### Docker Container
+```dockerfile
+FROM node:18-alpine
+RUN npm install -g naver-finance-crawler
+EXPOSE 5000
+CMD ["naver-finance-crawler", "--transport", "http", "--port", "5000"]
+```
+
+```bash
+# Build and run
+docker build -t naver-finance-mcp .
+docker run -p 5000:5000 naver-finance-mcp
+```
+
+#### Systemd Service (Linux)
+```ini
+# /etc/systemd/system/naver-finance-mcp.service
+[Unit]
+Description=Naver Finance MCP Server
+After=network.target
+
+[Service]
+Type=simple
+User=nodejs
+ExecStart=/usr/bin/naver-finance-crawler --transport http --port 5000
+Restart=always
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+# Enable and start service
+sudo systemctl enable naver-finance-mcp
+sudo systemctl start naver-finance-mcp
+```
+
+### MCP Client Libraries
+
+#### Python
+```python
+from mcp import Client
+import subprocess
+
+# Start MCP server process
+process = subprocess.Popen(
+    ["naver-finance-crawler", "--transport", "stdio"],
+    stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE
+)
+
+client = Client(process.stdin, process.stdout)
+result = await client.call_tool("crawl_company", {"stockCode": "005930"})
+```
+
+#### Node.js
+```javascript
+import { spawn } from 'child_process';
+import { McpClient } from '@modelcontextprotocol/client';
+
+const serverProcess = spawn('naver-finance-crawler', ['--transport', 'stdio']);
+const client = new McpClient(serverProcess.stdin, serverProcess.stdout);
+
+const result = await client.callTool('crawl_company', { stockCode: '005930' });
 ```
 
 ### HTTP API Usage
